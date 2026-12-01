@@ -1,0 +1,45 @@
+{
+ "time": "2026-12-01 01:31:17",
+ "steps": [
+  {
+   "allocated_mib": 256,
+   "memfree_drop_mb": 2,
+   "memavailable_drop_mb": 1
+  },
+  {
+   "allocated_mib": 512,
+   "memfree_drop_mb": 2,
+   "memavailable_drop_mb": 2
+  },
+  {
+   "allocated_mib": 768,
+   "memfree_drop_mb": 0,
+   "memavailable_drop_mb": 0
+  },
+  {
+   "allocated_mib": 1024,
+   "memfree_drop_mb": 166,
+   "memavailable_drop_mb": 165
+  },
+  {
+   "allocated_mib": 1280,
+   "memfree_drop_mb": 423,
+   "memavailable_drop_mb": 422
+  },
+  {
+   "allocated_mib": 1536,
+   "memfree_drop_mb": 676,
+   "memavailable_drop_mb": 676
+  },
+  {
+   "allocated_mib": 1792,
+   "memfree_drop_mb": 934,
+   "memavailable_drop_mb": 934
+  },
+  {
+   "allocated_mib": 2048,
+   "memfree_drop_mb": 1191,
+   "memavailable_drop_mb": 1190
+  }
+ ]
+}

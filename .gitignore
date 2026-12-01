@@ -1,0 +1,9 @@
+models/
+logs/
+llama.cpp/
+venv*/
+__pycache__/
+*.bin
+*.gguf
+*.engine
+cuda/engine
