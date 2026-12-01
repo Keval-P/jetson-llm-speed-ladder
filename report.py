@@ -61,7 +61,8 @@ def main():
     out = []
     out.append("## Main table (median of 3 runs)\n")
     out.append("Decode and prefill in tokens/s, TTFT in ms (prompt of 128 / 512 tokens), peak RAM = system memory in use "
-               "above idle during the runs (MB). PPL = perplexity on the wikitext-2 excerpt (lower is better). "
+               "above idle during the runs (MB; the first ~0.85 GB of GPU allocations do not show in it, see "
+               "results/gpu_mem_accounting.json). PPL = perplexity on the wikitext-2 excerpt (lower is better). "
                "Agree = greedy tokens identical to transformers FP16, mean common prefix over 5 prompts x 64 tokens.\n")
     out.append("| Step | Model | Weights | Decode p128/n128 | Decode p512/n256 | Prefill 128 | Prefill 512 | TTFT 128 | TTFT 512 "
                "| Peak RAM | File MB | PPL | Agree (prefix /64) | GPU % | Power W | Decode vs roofline |")

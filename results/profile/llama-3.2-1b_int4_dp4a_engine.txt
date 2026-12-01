@@ -1,0 +1,6 @@
+RESULT {"rep": 0, "variant": "dp4a", "quant": "int4", "prompt_tokens": 128, "gen_tokens": 128, "ttft_ms": 126.06, "prefill_tok_s": 1015.4, "decode_tok_s": 98.78, "decode_ms_per_tok": 10.123, "weight_mb": 695.4, "load_s": 8.17, "max_rss_mb": 1726, "first_tokens": [8529, 58374, 662, 1283], "t_start": 1796099205.110, "t_end": 1796099206.522}
+Collecting data...
+Generating '/tmp/nsys-report-f18b.qdstrm'
+[1/1] [0%                          ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [0%                          ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [5%                          ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [6%                          ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [8%                          ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [=====31%                    ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [===========51%              ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [===========52%              ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [============57%             ] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [========================100%] prof_llama-3.2-1b_int4_dp4a.nsys-rep[1/1] [========================100%] prof_llama-3.2-1b_int4_dp4a.nsys-rep
+Generated:
+	/tmp/prof_llama-3.2-1b_int4_dp4a.nsys-rep

@@ -41,8 +41,11 @@ def main():
     print("RESULT " + json.dumps({"kind": "prep", **times}), flush=True)
 
     from mlc_llm import MLCEngine
+    from mlc_llm.serve import EngineConfig
     jobs = json.load(open(a.jobs))
-    eng = MLCEngine(a.out, model_lib=lib, mode="interactive")
+    # The prefix cache is off: the timed runs repeat the same prompt, and with the cache on, every repeat after the
+    # first only prefills the last token (TTFT 20 ms, measured once by mistake).
+    eng = MLCEngine(a.out, model_lib=lib, mode="interactive", engine_config=EngineConfig(prefix_cache_mode="disable"))
 
     def complete(ids, n):
         t0 = time.time()

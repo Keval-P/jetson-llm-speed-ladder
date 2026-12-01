@@ -13,8 +13,8 @@ import subprocess
 import common as C
 
 IMAGE = "dustynv/mlc:0.20.0-r36.4.0"
-CONV = {"llama-3.2-1b": "llama-3", "llama-3.2-3b": "llama-3", "gemma-3-1b": "gemma3_instruction",
-        "gemma-3-4b": "gemma3_instruction"}
+CONV = {"llama-3.2-1b": "llama-3", "llama-3.2-3b": "llama-3", "gemma-3-1b": "gemma_instruction",
+        "gemma-3-4b": "gemma_instruction"}
 
 
 def main():

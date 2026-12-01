@@ -1,6 +1,6 @@
 ## Main table (median of 3 runs)
 
-Decode and prefill in tokens/s, TTFT in ms (prompt of 128 / 512 tokens), peak RAM = system memory in use above idle during the runs (MB). PPL = perplexity on the wikitext-2 excerpt (lower is better). Agree = greedy tokens identical to transformers FP16, mean common prefix over 5 prompts x 64 tokens.
+Decode and prefill in tokens/s, TTFT in ms (prompt of 128 / 512 tokens), peak RAM = system memory in use above idle during the runs (MB; the first ~0.85 GB of GPU allocations do not show in it, see results/gpu_mem_accounting.json). PPL = perplexity on the wikitext-2 excerpt (lower is better). Agree = greedy tokens identical to transformers FP16, mean common prefix over 5 prompts x 64 tokens.
 
 | Step | Model | Weights | Decode p128/n128 | Decode p512/n256 | Prefill 128 | Prefill 512 | TTFT 128 | TTFT 512 | Peak RAM | File MB | PPL | Agree (prefix /64) | GPU % | Power W | Decode vs roofline |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -21,6 +21,10 @@ Decode and prefill in tokens/s, TTFT in ms (prompt of 128 / 512 tokens), peak RA
 | 2. llama.cpp | llama-3.2-3b | Q4_K_M | 27.1 | 26.6 | 855 | 916 | 151 | 560 | 2,807 | 2,019 | 11.24 | – | 98 | 18.9 | 54 % |
 | 2. llama.cpp | gemma-3-4b | Q8_0 | 18.3 | 18.0 | 548 | 779 | 235 | 659 | 5,242 | 4,130 | 18.18 | – | 97 | 20.0 | 74 % |
 | 2. llama.cpp | gemma-3-4b | Q4_K_M | 20.1 | 19.7 | 567 | 727 | 227 | 706 | 3,526 | 2,490 | 17.82 | – | 97 | 17.9 | 49 % |
+| 3. MLC LLM | llama-3.2-1b | q4f16_1 | 75.1 | 74.1 | 2,625 | 2,809 | 50 | 184 | 1,721 | 695 | – | 14.2 | 98 | 19.8 | 51 % |
+| 3. MLC LLM | gemma-3-1b | q4f16_1 | 62.4 | 62.0 | 2,220 | 2,877 | 59 | 180 | 2,071 | 563 | – | 9.8 | 98 | 16.8 | 34 % |
+| 3. MLC LLM | llama-3.2-3b | q4f16_1 | **not run** | safetensors checkpoint removed for disk space (MLC converts from the HF checkpoint) | | | | | | | | | | |
+| 3. MLC LLM | gemma-3-4b | q4f16_1 | **not run** | safetensors checkpoint removed for disk space (MLC converts from the HF checkpoint) | | | | | | | | | | |
 | 4. TensorRT Edge-LLM | llama-3.2-1b | fp16 | 38.0 | 37.5 | 2,895 | 4,550 | 44 | 113 | 2,128 | 2,496 | – | 64.0 | 35 | 11.1 | 92 % |
 | 4. TensorRT Edge-LLM | llama-3.2-1b | int4_awq | 70.9 | 69.5 | 3,706 | 4,102 | 35 | 125 | 1,304 | 2,120 | – | 13.6 | 33 | 11.3 | 72 % |
 | 4. TensorRT Edge-LLM | gemma-3-1b | fp16 | **build failed** | ValueError: unsupported model_type 'gemma3_text' | | | | | | | | | | |
@@ -115,6 +119,8 @@ Decode and prefill in tokens/s, TTFT in ms (prompt of 128 / 512 tokens), peak RA
 | 2. llama.cpp | llama-3.2-3b | Q4_K_M | 11.237 | –/– | – | – | – | – |
 | 2. llama.cpp | gemma-3-4b | Q8_0 | 18.179 | –/– | – | – | – | – |
 | 2. llama.cpp | gemma-3-4b | Q4_K_M | 17.825 | –/– | – | – | – | – |
+| 3. MLC LLM | llama-3.2-1b | q4f16_1 | – | 0/5 | 25.9 | 0 | – | – |
+| 3. MLC LLM | gemma-3-1b | q4f16_1 | – | 0/5 | 16.3 | 0 | – | – |
 | 4. TensorRT Edge-LLM | llama-3.2-1b | fp16 | – | 5/5 | 100.0 | 64 | – | – |
 | 4. TensorRT Edge-LLM | llama-3.2-1b | int4_awq | – | 1/5 | 24.7 | 0 | – | – |
 | 5. pure CUDA | llama-3.2-1b | fp16 | 14.238 | 4/5 | 84.7 | 11 | 0.045 | 9/9 |

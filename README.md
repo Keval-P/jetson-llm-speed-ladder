@@ -14,6 +14,7 @@ speed, time to first token, memory, power, and whether the output still matches 
 | Llama 3.2 1B, decode at full 16-bit quality | 20.3 | 38.0 (TensorRT Edge-LLM FP16), 36.4 (pure CUDA FP16) | **1.9×** / 1.8× |
 | Llama 3.2 1B, time to first token, 512-token prompt | 227 ms | 113 ms (TensorRT Edge-LLM FP16) | **2.0×** less |
 | Pure CUDA engine, first version to last (Llama 1B) | 6.0 tok/s (naive FP16) | 102.7 tok/s (INT4 dp4a) | **17×** |
+| Pure CUDA INT4 against MLC LLM q4f16_1 (same 4.5 bits per weight) | 75.1 (MLC) | 102.7 | **1.37×** (Gemma: 62.4 → 95.3, 1.53×) |
 | Pure CUDA INT4 against llama.cpp Q4_0 (same 4-bit block format) | 82.0 (llama.cpp) | 102.7 | **1.25×** (Gemma: 68.4 → 95.3, 1.39×) |
 
 Measured on a Jetson Orin Nano Super 8 GB developer kit, JetPack 7.2.1 (L4T R39.2.1, CUDA 13.2), power mode
@@ -66,7 +67,7 @@ common prefix with transformers FP16, out of 64 tokens.
 | 2. llama.cpp | llama-3.2-1b | Q8_0 | 58.2 | 57.6 | 2,348 | 2,893 | 56 | 178 | 1,805 | 1,321 | 14.23 | 50.0 | 20.1 | 75 % |
 | 2. llama.cpp | llama-3.2-1b | Q4_K_M | 65.5 | 64.8 | 2,220 | 2,534 | 59 | 203 | 1,225 | 808 | 14.87 | 32.4 | 18.5 | 52 % |
 | 2. llama.cpp | llama-3.2-1b | Q4_0 | 82.0 | 80.8 | 2,478 | 2,775 | 53 | 186 | 1,198 | 771 | 16.09 | 16.0 | 19.1 | 62 % |
-MLC_LLAMA_ROW
+| 3. MLC LLM | llama-3.2-1b | q4f16_1 | 75.1 | 74.1 | 2,625 | 2,809 | 50 | 184 | 1,721 | 695 | – | 14.2 | 19.8 | 51 % |
 | 4. TensorRT Edge-LLM | llama-3.2-1b | FP16 | 38.0 | 37.5 | 2,895 | 4,550 | 44 | 113 | 2,128 | 2,496 | – | 64.0 | 11.1 | 92 % |
 | 4. TensorRT Edge-LLM | llama-3.2-1b | INT4 AWQ | 70.9 | 69.5 | 3,706 | 4,102 | 35 | 125 | 1,304 | 2,120 | – | 13.6 | 11.3 | 72 % |
 | 5. pure CUDA | llama-3.2-1b | FP16 (multirow) | 36.4 | 34.3 | 976 | 756 | 131 | 677 | 2,071 | 2,472 | 14.24 | 53.4 | 19.6 | 88 % |
@@ -78,7 +79,7 @@ MLC_LLAMA_ROW
 | 2. llama.cpp | gemma-3-1b | Q8_0 | 50.8 | 50.2 | 1,723 | 2,843 | 75 | 182 | 1,584 | 1,069 | 28.42 | 48.0 | 16.8 | 53 % |
 | 2. llama.cpp | gemma-3-1b | Q4_K_M | 58.5 | 57.9 | 1,627 | 2,527 | 80 | 204 | 1,384 | 806 | 29.10 | 23.8 | 16.9 | 46 % |
 | 2. llama.cpp | gemma-3-1b | Q4_0 | 68.4 | 67.8 | 1,775 | 2,713 | 74 | 190 | 1,137 | 720 | 33.30 | 11.4 | 16.6 | 48 % |
-MLC_GEMMA_ROW
+| 3. MLC LLM | gemma-3-1b | q4f16_1 | 62.4 | 62.0 | 2,220 | 2,877 | 59 | 180 | 2,071 | 563 | – | 9.8 | 16.8 | 34 % |
 | 4. TensorRT Edge-LLM | gemma-3-1b | FP16 / INT4 AWQ | **build failed**: `unsupported model_type 'gemma3_text'` | | | | | | | | | | | |
 | 5. pure CUDA | gemma-3-1b | FP16 (multirow) | 43.4 | 40.1 | 1,302 | 1,134 | 98 | 452 | 1,884 | 2,000 | 28.57 | 42.2 | 19.0 | 85 % |
 | 5. pure CUDA | gemma-3-1b | INT8 (dp4a) | 68.0 | 60.3 | 1,284 | 1,084 | 100 | 472 | 355 | 1,063 | 28.43 | 36.6 | 17.6 | 71 % |
@@ -94,8 +95,8 @@ MLC_GEMMA_ROW
 
 Notes on the columns:
 
-- **TTFT** is measured by the client from sending the request to receiving the first token for transformers and
-  llama.cpp (HTTP streaming to `llama-server` on the same board), and is the GPU time of the prefill stage for
+- **TTFT** is measured by the client from sending the request to receiving the first token for transformers,
+  llama.cpp (HTTP streaming to `llama-server` on the same board) and MLC (streaming from `MLCEngine`), and is the GPU time of the prefill stage for
   TensorRT Edge-LLM (its benchmark tool has no client clock) and the CUDA engine. So TensorRT and the CUDA engine
   are reported without any request overhead.
 - **Peak RAM above idle** is the highest `tegrastats` RAM figure during the step minus the figure just before it.
@@ -244,11 +245,58 @@ server-based ones in the main table, which include the HTTP streaming.
 
 ## Where the time goes
 
-PROFILE_SECTION
+Nsight Systems kernel summary of one INT4 `dp4a` run of the engine on Llama 3.2 1B (128-token prompt, 128 new
+tokens; `tools/profile_engine.sh`, raw report in `results/profile/`). The decode kernels ran 135 times (128
+tokens plus warm-up), so per generated token:
+
+| Kernel | ms per token | Share | What it does |
+|---|---|---|---|
+| `gemv_dp4a` (QKV, output, down, LM head) | 4.84 | 49 % | matrix-vector products, 49 per token |
+| `gemv_dp4a` with gate/up + SiLU | 3.30 | 34 % | the fused gate/up product, 16 per token |
+| `attn_split_kernel` + `attn_merge_kernel` | 0.99 | 10 % | attention over the KV cache |
+| `rmsnorm_kernel` | 0.33 | 3 % | 33 norms |
+| `quantize_x_kernel` | 0.16 | 2 % | activations to int8 for `dp4a` |
+| `sample_kernel` | 0.10 | 1 % | argmax over 128,256 logits |
+| RoPE + cache write, embedding | 0.09 | 1 % | |
+| **Sum** | **9.81** | | measured under the profiler: 10.12 ms per token (98.8 tok/s) |
+
+- 83 % of the time is spent reading weights, as it should be. The 8.14 ms of matrix-vector products move the 695 MB
+  of weights at about 85 GB/s, 84 % of the bus's 102 GB/s. The rest is the kernels' own start and end: each product
+  is only 16–200 µs long, and the GPU idles briefly at each boundary.
+- Attention is the part that grows. At 128–256 tokens of context it is 10 % of the step; with the 512-token prompt
+  the decode step goes from 9.74 to 11.41 ms (102.7 → 87.7 tok/s), and the weight reads have not changed.
+- Everything else (norms, quantising activations, sampling, RoPE) adds up to 0.7 ms, 7 % of the step. Fusing more
+  of it would gain at most that.
+- Prefill (not in the table) is 9.4 % of this profile, in `gemm_kernel` (1.1 ms per call), and is the part with
+  the most room left; see the lessons below.
 
 ## MLC LLM
 
-MLC_SECTION
+MLC LLM has no build for JetPack 7 / CUDA 13: no wheel on the Jetson AI Lab package index, and the
+jetson-containers images stop at JetPack 6 (L4T r36). What does work is running the newest JetPack 6 image,
+`dustynv/mlc:0.20.0-r36.4.0` (MLC LLM 0.20, CUDA 12.6), on the JetPack 7 board, with two changes
+(`s3_mlc.py`):
+
+- The GPU is passed in through CDI (`--device nvidia.com/gpu=all`), which mounts the host's JetPack 7 driver
+  libraries.
+- `LD_LIBRARY_PATH` is set without `/usr/local/cuda/compat`. The image puts CUDA 12.6's forward-compatibility
+  `libcuda` first, and that library fails on the JetPack 7 driver with `cuInit` error 801 ("operation not
+  supported"). Without it, the CUDA 12.6 runtime in the container runs on the host's CUDA 13.2 driver.
+
+Inside the container the model is converted to `q4f16_1` (4-bit weights in groups of 32 with FP16 scales, the
+same 4.5 bits per weight as Q4_0 and the engine's INT4), compiled for sm_87 (341 s for Gemma 3 1B), and timed
+through `MLCEngine` with token-id prompts. Gemma 3 is supported (`gemma3_text`); its conversation template is
+called `gemma_instruction` in this version.
+
+Results: 75.1 tokens/s for Llama 1B and 62.4 for Gemma 1B, between llama.cpp's Q4_K_M and Q4_0. MLC's prefill is
+good (2,625 / 2,809 tokens/s on Llama, close to llama.cpp) and its time to first token is 50 ms at 128 tokens.
+The engine is 1.37× faster in decode on Llama and 1.53× on Gemma with the same number of bits per weight. MLC has
+no perplexity tool, so quality is only the token agreement, which is in the same range as the other 4-bit formats.
+
+Two things to know when measuring MLC. Its prefix cache is on by default: when the same prompt is sent again, it
+prefills only the last token, so repeated timing runs report a time to first token of 20 ms. The first Llama run
+was measured that way and thrown away (`results/dropped_rows.jsonl`); `mlc/mlc_bench.py` now turns the cache off.
+And the image needs about 20 GB of disk once unpacked.
 
 ## TensorRT Edge-LLM
 
@@ -308,7 +356,7 @@ virtual environment (`setup_trt_venv.sh`).
 | transformers, Llama 3.2 3B and Gemma 3 4B | 16-bit weights (6.43 / 8.60 GB) are larger than the free memory (~5.4 GB) |
 | TensorRT Edge-LLM, Gemma 3 1B and 4B | `unsupported model_type 'gemma3_text'` in Edge-LLM 0.12 |
 | TensorRT Edge-LLM, Llama 3.2 3B | the build and AWQ calibration load the 6.4 GB 16-bit checkpoint on the GPU |
-| MLC LLM | MLC_BLOCKED |
+| MLC LLM, Llama 3.2 3B and Gemma 3 4B | not run: MLC converts from the 16-bit checkpoint, and those were deleted after the GGUF conversion because the board's disk was over 90 % full |
 | pure CUDA engine, 3B / 4B models | not attempted, the engine targets the 1B models (the code is general; the 3B / 4B INT4 weights would fit) |
 | Agreement for 3B / 4B | no transformers reference (does not fit); perplexity is given instead |
 
@@ -322,7 +370,8 @@ python3 -m venv --system-site-packages venv     # needs torch + transformers wit
 ./s0_prepare_models.sh                          # download checkpoints, GGUF conversion, CUDA engine weight files
 ./setup_trt_venv.sh                             # TensorRT Edge-LLM tools (needs the Edge-LLM source checkout)
 (cd cuda && ./build.sh)                         # the CUDA engine
-docker pull dustynv/mlc:0.20.0-r36.4.0          # MLC LLM (about 20 GB on disk once unpacked)
+docker pull dustynv/mlc:0.20.0-r36.4.0          # MLC LLM (about 20 GB on disk once unpacked; needs the
+                                                # nvidia CDI spec, which JetPack 7 installs)
 ./run_all.sh                                    # every step, then results/tables.md
 ```
 
@@ -351,4 +400,7 @@ docker pull dustynv/mlc:0.20.0-r36.4.0          # MLC LLM (about 20 GB on disk o
 
 ## License
 
-Code: MIT (see LICENSE). `data/wikitext2_test_excerpt.txt` is an excerpt of WikiText-2 (CC BY-SA 4.0). Model weights are not included; each model keeps its own license (Llama 3.2 Community License, Gemma Terms of Use).
+The code in this folder is under the MIT license (`LICENSE`). `data/wikitext2_test_excerpt.txt` is an excerpt of
+the WikiText-2 test set, which is under CC BY-SA 4.0. No model weights are included; Llama 3.2 is under the Llama
+3.2 Community License and Gemma 3 under the Gemma Terms of Use, and the downloads in `s0_prepare_models.sh` are
+subject to those.
