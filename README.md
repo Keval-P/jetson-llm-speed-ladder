@@ -348,3 +348,7 @@ docker pull dustynv/mlc:0.20.0-r36.4.0          # MLC LLM (about 20 GB on disk o
 | `report.py` | `results/results.jsonl` → `results/tables.md` |
 | `results/` | raw results, tables, generated tokens per step, profiles |
 | `data/` | chat prompts and the wikitext-2 excerpt |
+
+## License
+
+Code: MIT (see LICENSE). `data/wikitext2_test_excerpt.txt` is an excerpt of WikiText-2 (CC BY-SA 4.0). Model weights are not included; each model keeps its own license (Llama 3.2 Community License, Gemma Terms of Use).
